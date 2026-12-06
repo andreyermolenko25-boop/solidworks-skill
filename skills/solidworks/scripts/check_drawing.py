@@ -138,6 +138,7 @@ def check(doc, profile_key=None):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Polish labels on a cp1252 console
     path = os.path.abspath(sys.argv[1])
     key = sys.argv[sys.argv.index("--profile") + 1] if "--profile" in sys.argv else None
     sw = s.connect()

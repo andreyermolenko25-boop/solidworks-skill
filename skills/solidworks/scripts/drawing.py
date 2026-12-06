@@ -14,6 +14,7 @@ fields.json example (dates YYYY-MM-DD; signatures are name + date per role):
      "date_of_issue": "2026-12-06", "document_type": "Rysunek wykonawczy",
      "material": "S235JR", "revision_index": "A"}
 """
+import re
 import datetime
 import json
 import os
@@ -78,19 +79,25 @@ def scales(p):
 # ---------- layout ----------
 def title_block_cells(p, w):
     """Cells (x, y, width, height, field key) in metres from the block's lower-left corner.
-    ISO 7200: at most 180 mm wide. Three bands: approvals | identification | title."""
+    ISO 7200: at most 180 mm wide. Bands from the bottom: facts | signatures | identification | title."""
     W = min(p.get("title_block_max_width_mm", 180), 180) * MM
     r = 9 * MM
     keys = [f["key"] for f in p["fields"]]
     has = lambda k: k in keys
     cells = []
-    # bottom band: signatures + document facts
-    sig = [k for k in ("creator", "checker", "approval_person") if has(k)]
+    # bottom band: document facts; above it the signatures in their own, wider band (sharing one
+    # band, nine cells of 20 mm left no room for a name and a date under the label)
     facts = [k for k in ("document_type", "scale", "material", "mass", "size", "document_status")
              if has(k)]
-    row1 = sig + facts
-    cw = W / len(row1)
-    cells += [(i * cw, 0, cw, r, k) for i, k in enumerate(row1)]
+    sig = [k for k in ("creator", "checker", "approval_person") if has(k)]
+    if facts:
+        cw = W / len(facts)
+        cells += [(i * cw, 0, cw, r, k) for i, k in enumerate(facts)]
+    y0 = r if facts else 0
+    if sig:
+        cw = W / len(sig)
+        cells += [(i * cw, y0, cw, r, k) for i, k in enumerate(sig)]
+        y0 += r
     # middle band: owner | id | revision | date | sheet
     row2 = [k for k in ("legal_owner", "identification_number", "revision_index",
                         "date_of_issue", "sheet_number", "cage_code") if has(k)]
@@ -99,8 +106,9 @@ def title_block_cells(p, w):
     x = 0.0
     for k in row2:
         cw = W * weights.get(k, 1.4) / tot
-        cells.append((x, r, cw, r, k))
+        cells.append((x, y0, cw, r, k))
         x += cw
+    y0 += r
     # top band: title (+ supplementary title / tolerance block)
     row3 = [k for k in ("title", "supplementary_title", "tolerance_block") if has(k)]
     weights = {"title": 3, "supplementary_title": 2, "tolerance_block": 2}
@@ -108,9 +116,9 @@ def title_block_cells(p, w):
     x = 0.0
     for k in row3:
         cw = W * weights[k] / tot
-        cells.append((x, 2 * r, cw, 1.5 * r, k))
+        cells.append((x, y0, cw, 1.5 * r, k))
         x += cw
-    return cells, W, 3.5 * r
+    return cells, W, y0 + 1.5 * r
 
 
 CHAR_W = 0.75  # character width / text height, with margin (0.62 overflowed on exported PNGs)
@@ -271,6 +279,68 @@ def arrange_dims(vv, k, h_side, v_side, log=print):
 
 
 # ---------- main entry ----------
+DIM_RADIAL, DIM_DIAMETER = 5, 6  # swDimensionType_e
+TEXT_PREFIX = 1                  # swDimensionTextParts_e: prefix (holds "<MOD-DIAM>" / "R")
+
+
+def _cylinders(part):
+    """[(radius m, axis origin, axis direction)] of the part's cylindrical faces."""
+    out = []
+    for b in part.GetBodies2(s.SW_SOLID_BODY, True) or ():
+        for f in b.GetFaces() or ():
+            srf = f.GetSurface()
+            if srf.IsCylinder():
+                c = srf.CylinderParams
+                out.append((c[6], tuple(c[0:3]), tuple(c[3:6])))
+    return out
+
+
+def tidy_round_dims(sw, vv, part, p, off=7 * MM):
+    """Diameter and radius dimensions: "4× ⌀6.6" when the same hole appears several times (one
+    callout for a hole pattern), and the text pulled in next to its feature, just outside the
+    view (SolidWorks leaves it far away, with a leader across the sheet)."""
+    cyl = _cylinders(part)
+    mu = sw.GetMathUtility()
+    xf = vv.ModelToViewTransform
+    ox0, oy0, ox1, oy1 = vv.GetOutline()
+    cx, cy = (ox0 + ox1) / 2, (oy0 + oy1) / 2
+    times = "X" if p.get("units") == "in" or "ASME" in p.get("key", "") else "×"
+    for dd in vv.GetDisplayDimensions() or ():
+        t = dd.Type2
+        if t not in (DIM_RADIAL, DIM_DIAMETER):
+            continue
+        r = dd.GetDimension2(0).SystemValue / (2 if t == DIM_DIAMETER else 1)
+        same = [c for c in cyl if abs(c[0] - r) < 1e-7]
+        # distinct axes: the origin moved to the point of its axis nearest the model origin
+        axes = []
+        for _, o, a in same:
+            dot = sum(o[i] * a[i] for i in range(3))
+            q = tuple(round(o[i] - dot * a[i], 7) for i in range(3))
+            if q not in [x[0] for x in axes]:
+                axes.append((q, o))
+        if t == DIM_DIAMETER and len(axes) > 1:
+            # imported dimensions share their text with the part, so a multiplier from an
+            # earlier drawing (maybe another norm) may already be there: replace it
+            pre = re.sub(r"^\s*\d+\s*\S?\s*(?=<MOD-DIAM>)", "", dd.GetText(TEXT_PREFIX) or "")
+            dd.SetText(TEXT_PREFIX, f"{len(axes)}{times} {pre or '<MOD-DIAM>'}")
+        if not axes:
+            continue
+        ann = dd.GetAnnotation()
+        px, py = tuple(ann.GetPosition())[:2]
+        # the feature this callout points at: the projected axis nearest to the text
+        pts = [tuple(mu.CreatePoint(s.darr(o)).MultiplyTransform(xf).ArrayData)[:2] for _, o in axes]
+        fx, fy = min(pts, key=lambda q: (q[0] - px) ** 2 + (q[1] - py) ** 2)
+        dx, dy = fx - cx, fy - cy
+        n = max((dx * dx + dy * dy) ** 0.5, 1e-9)
+        dx, dy = dx / n, dy / n
+        # walk outwards from the feature until outside the view outline, then a little more
+        step, k_ = 1 * MM, 0
+        x, y = fx, fy
+        while ox0 <= x <= ox1 and oy0 <= y <= oy1 and k_ < 400:
+            x, y, k_ = x + dx * step, y + dy * step, k_ + 1
+        ann.SetPosition2(x + dx * off, y + dy * off, 0)
+
+
 def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log=print,
                  auto_dims=False):
     p = load_profile(profile_key)
@@ -287,7 +357,8 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
     # views roughly fit. The real test comes after the views and their dimensions are placed:
     # if anything sticks out of the frame, the next candidate is tried.
     cands = []
-    for name, (W, H, paper) in sorted(sheet_sizes(p).items(), key=lambda kv: kv[1][0] * kv[1][1]):
+    for i, (name, (W, H, paper)) in enumerate(sorted(sheet_sizes(p).items(),
+                                                     key=lambda kv: kv[1][0] * kv[1][1])):
         _, tbw, tbh = title_block_cells(p, W)
         usable_w, usable_h = W - margin_l - margin - 20 * MM, H - 2 * margin - tbh - 20 * MM
         for sc in scales(p):
@@ -295,7 +366,14 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
             need_w = (ext[0] + ext[2]) * k + 30 * MM
             need_h = (ext[1] + ext[2]) * k + 30 * MM
             if need_w <= usable_w and need_h <= usable_h and k * max(ext) >= 0.04 * min(W, H):
-                cands.append((name, W, H, paper, sc))
+                cands.append((i, name, W, H, paper, sc))
+    # Prefer the larger scale, allowing one sheet size up from the smallest sheet that fits (a
+    # bracket at 1:1 on A3 reads better than at 1:2 on A4); then the rest as fallbacks.
+    if cands:
+        smallest = min(c[0] for c in cands)
+        near = sorted((c for c in cands if c[0] <= smallest + 1), key=lambda c: (-ratio(c[5]), c[0]))
+        cands = near + [c for c in cands if c not in near]
+    cands = [c[1:] for c in cands]
     name, (W, H, paper) = max(sheet_sizes(p).items(), key=lambda kv: kv[1][0])
     cands.append((name, W, H, paper, scales(p)[-1]))
 
@@ -395,6 +473,10 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
             if vv is not None:
                 arrange_dims(vv, k, *sides[role], log=log)
 
+        for vv in (vfront, vtop, vside):
+            if vv is not None:
+                tidy_round_dims(sw, vv, part, p)
+
         # Layout from each view's FULL box: its outline plus its dimension texts (the outline alone
         # left dimensions on the title block). Top view below the front view (first angle) or above
         # it (third), side view to the right. View.Position is where the MODEL ORIGIN lands, not the
@@ -435,6 +517,15 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
                 sb = full_box(vside)
                 move(vside, (fb[2] + gap) - sb[0], 0)
 
+        # centre the group of views in the free area (projected views follow the front view);
+        # the title block takes the lower right, so the area's x runs to its left edge when the
+        # views fit there, else to the frame
+        boxes = [full_box(vv) for vv in (vfront, vtop, vside) if vv is not None]
+        gx0, gy0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        gx1, gy1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        dx = (frame_x0 + (W - margin)) / 2 - (gx0 + gx1) / 2
+        dy = (area_y0 + (H - margin)) / 2 - (gy0 + gy1) / 2
+        move(vfront, max(dx, frame_x0 + 6 * MM - gx0), max(dy, area_y0 - gy0))
         # does everything sit inside the frame, above the title block?
         boxes = [full_box(vv) for vv in (vfront, vtop, vside) if vv is not None]
         fits = all(bx[0] >= frame_x0 and bx[2] <= W - margin and bx[1] >= area_y0 - 5 * MM
@@ -476,10 +567,10 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
         sh.text(lab, bx + x + 1 * MM, by + y + hh - 0.8 * MM, fit(lab, w, h_label))
         val = str(vals.get(key, "") or "")
         if key in ("creator", "checker", "approval_person") and val:
-            # signature = name, and the date on its own line under it (one line overflowed)
+            # signature: name and date on one line, in the wide signature band
             date = vals.get(key + "_date", vals["date_of_issue"])
-            sh.text(val, bx + x + 1 * MM, by + y + hh * 0.62, fit(val, w, h_value * 0.8))
-            sh.text(date, bx + x + 1 * MM, by + y + hh * 0.30, fit(date, w, h_value * 0.7))
+            line = f"{val}   {date}"
+            sh.text(line, bx + x + 1 * MM, by + y + hh * 0.5, fit(line, w, h_value * 0.85))
         elif key == "title":
             sh.text(val, bx + x + 2 * MM, by + y + hh * 0.55,
                     fit(val, w, 5 * MM if "lettering" in p else 0.18 * INCH))

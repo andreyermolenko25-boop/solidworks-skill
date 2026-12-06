@@ -41,6 +41,7 @@ def fields(key):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Polish text on a cp1252 console
     keys = sys.argv[1:] or ["ISO", "PN-EN-ISO", "ASME"]
     sw = s.connect()
     ses = s.Session(sw)  # the user's open documents are never closed
