@@ -1,6 +1,6 @@
 ---
 name: solidworks
-description: Drive SOLIDWORKS (2025, Windows) from Python over its COM API to model parts feature by feature, assemble them with real mates, make norm-checked technical drawings (ISO, PN-EN ISO, ASME) with a signed title block, and run mass-property and Simulation checks. Use when the user wants something built, assembled, drawn, weighed or load-checked in SolidWorks, including from a photo or a dimensioned drawing.
+description: Drive SOLIDWORKS (2025, Windows) from Python over its COM API to model parts feature by feature, assemble them with real mates, make norm-checked technical drawings (ISO, PN-EN ISO, ASME) with a signed title block, export STEP/STL/PDF/DXF, check interference and bills of materials, and run mass-property and Simulation checks. Use when the user wants something built, assembled, drawn, weighed or load-checked in SolidWorks, including from a photo or a dimensioned drawing.
 ---
 
 # SolidWorks
@@ -83,7 +83,8 @@ report the factor of safety with the load case stated (`references/simulation.md
 
 `scripts/overlay/agent_overlay.py` draws a coloured, labelled cursor per agent over the screen
 (click-through, never moves the real mouse). Agents call
-`Cursor("Агент 1").to_model(sw, doc, xyz, "Вытягивание 10 мм")` before each step.
+`Cursor("Agent 1").to_model(sw, doc, xyz, "Extrude 10 mm")` before each step (labels can be
+in any language).
 
 ## Hard-won traps (read `references/api-traps.md`)
 

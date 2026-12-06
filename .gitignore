@@ -13,3 +13,6 @@ __pycache__/
 *.log
 *_out.txt
 *_err.txt
+
+# Early experiments and debugging scripts, kept locally
+scratch/

@@ -6,6 +6,31 @@ block, and check mass and strength with SOLIDWORKS Simulation — all through th
 API from Python. The skill is in `skills/solidworks/`: `SKILL.md` is the entry point for Claude,
 `references/` holds the details.
 
+![An L-bracket drawn by the skill to ISO: first-angle views, dimensions, ISO 7200 title block](docs/drawing-iso.png)
+
+*An L-bracket modelled and drawn by the skill to ISO, then checked by `check_drawing.py`
+(names in the title block are test placeholders).*
+
+## What you can ask
+
+- "Model a 120 × 80 × 10 mm steel plate with four M6 clearance holes 10 mm from the corners and
+  R5 corners; tell me its mass." → a named feature tree, volume and mass checked.
+- "Make an ISO drawing of it, I am the creator, Anna Kowalska checks it." → sheet, views,
+  dimensions, title block, PDF, and a check report.
+- "Will this bracket hold 500 N at the tip?" → a SOLIDWORKS Simulation static study with the
+  factor of safety and the load case stated.
+- "Here is a photo / a dimensioned drawing, model it." → a part, with the sizes it had to assume
+  listed for you to correct.
+
+## What is different here
+
+- **Drawings to a norm you choose**, not just views: ISO, PN-EN ISO or ASME sheet sizes, scales,
+  projection, title block and signatures, verified by an automatic checker.
+- **Strength in SOLIDWORKS Simulation**, checked against beam theory.
+- **Tested on real data**: 100 parts and 32 assemblies from the Fusion 360 Gallery dataset are
+  rebuilt and compared with the originals, not only hand-made examples.
+- **Safe beside your work**: it closes only documents it opened itself.
+
 Everything below was run on SOLIDWORKS 2025 SP2 **Student Edition** (Windows 11, Python 3.14,
 pywin32). Numbers are from the last run, not hand-picked.
 
@@ -73,6 +98,11 @@ The skill never closes documents it did not open, so you can keep your own work 
 SOLIDWORKS. Do not run two agents or scripts on one SOLIDWORKS at the same time: they break each
 other's documents.
 
+## Author
+
+Andrii Yermolenko ([@andreyermolenko25-boop](https://github.com/andreyermolenko25-boop)),
+built together with Claude. Issues and pull requests are welcome.
+
 ## Credits
 
 Hole Wizard values, sweep, loft, mirror, STL export settings, interference check and the
@@ -95,6 +125,7 @@ SOLIDWORKS Student Edition is for academic use; so were these tests.
 
 ```
 .claude-plugin/             Claude Code plugin and marketplace manifests
+docs/                       images for this README
 skills/solidworks/          the skill; paths below are inside it
 SKILL.md                    instructions for Claude
 references/                 partspec, assemblies, drawings-and-norms, simulation,

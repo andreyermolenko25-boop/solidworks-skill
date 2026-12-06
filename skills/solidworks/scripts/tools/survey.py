@@ -1,4 +1,4 @@
-﻿"""Survey the Fusion 360 Gallery reconstruction JSONs: what features are used, and which
+"""Survey the Fusion 360 Gallery reconstruction JSONs: what features are used, and which
 designs the converter supports today. Writes data/f360/survey.json (list of supported files
 sorted by size of the timeline)."""
 import collections
