@@ -597,7 +597,7 @@ INPUT_DIM_ON_CREATE = 10  # swInputDimValOnCreate: an APPLICATION toggle; on, Ad
 
 def build(sw, spec, log=print, hook=None):
     """hook(stage, n, ft, doc, feature) is called with stage "before" (feature None) and "after"
-    around every feature; the agent overlay uses it to show where each step happens."""
+    around every feature, for progress reports or checks between steps."""
     old = sw.GetUserPreferenceToggle(INPUT_DIM_ON_CREATE)
     sw.SetUserPreferenceToggle(INPUT_DIM_ON_CREATE, False)
     try:

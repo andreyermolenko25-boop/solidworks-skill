@@ -38,20 +38,21 @@ pywin32). Numbers are from the last run, not hand-picked.
 
 | Area | Test | Result |
 |---|---|---|
-| Rebuild parts from sketches + extrudes | 100 Fusion 360 Gallery reconstruction parts; volume, area and box vs. the dataset (0.1 %) | 97 / 100 (the 3 failures: an extrude end condition SolidWorks rejects through the API) |
+| Rebuild parts from sketches + extrudes | 100 Fusion 360 Gallery reconstruction parts; volume, area and box vs. the dataset (0.1 %) | 100 / 100 in one batch (the 3 earlier failures were open profiles, not SolidWorks: two arcs of one circle taken for one, a slit with no area, an 80 nm gap) |
 | Feature types (`partspec.py`) | extrude, mid-plane, revolve (solid, ring), through / blind hole, fillet, chamfer, shell, linear and circular pattern, ISO Hole Wizard holes, sweeps, lofts, mirrors vs. volumes worked out by hand | 18 / 18 (17 exact, round loft 3.5e-5) |
 | Export (`export.py`) | STEP, IGES, Parasolid, STL, 3MF from a part; STEP, STL from an assembly; PDF, DXF, DWG from a drawing | all written; STEP re-imported to the same volume; STL keeps model coordinates |
 | Assembly checks (`asm_check.py`) | 3 blocks: two overlap 10 mm, one only touches | interference 4000 mm³ exact, touching not counted; BOM qty 3, mass 0.1896 kg as by hand |
-| Assemblies by transform | 32 Fusion 360 Gallery assemblies; every part's centre of mass vs. the dataset | 32 / 32 (30 in the batch run; 2 lost to a file-open error and the 180 s limit, both passed when rerun alone; centre of mass within 0.006 cm) |
-| Mates from joints | same 32; every free part moved 3–8° / ±3 mm, rebuilt, every joint must close again | 31 / 32 (clean batch run alone: 30 OK, 2 over the 180 s limit; 20841 passed when rerun without the limit; 21737 fails, see below) |
+| Assemblies by transform | 32 Fusion 360 Gallery assemblies; every part's centre of mass vs. the dataset | 32 / 32 in one batch, no reruns (centre of mass within 0.006 cm) |
+| Mates from joints | same 32; every free part moved 3–8° / ±3 mm, rebuilt, every joint must close again | 32 / 32 in one batch, no reruns (slowest 114 s) |
 | Drawings | L-bracket drawn to ISO, PN-EN ISO and ASME; `check_drawing.py` (sheet, projection, scale, standard, decimal marker, title block, signatures, frame, dimensions in frame, no overlaps) + PNG looked at | 54/54, 55/55, 57/57 checks |
 | Mass | AISI 1020 beam vs. hand calculation | exact (0.316 kg) |
 | Simulation (static) | cantilever 200×20×10, 100 N: deflection and root stress vs. beam theory | 0.6 % and 0.8 % |
 | Model from a drawing | 3 unseen dataset parts, spec written from the drawing image only | 3 / 3 within 10 % box, 20 % volume (worst −8.3 % volume) |
-| Model from a picture | 6 dataset renders + one given size | 4 / 6 (failures and why in `skills/solidworks/references/photo-and-drawing-to-model.md`) |
+| Model from a picture | 6 dataset renders + one given size | 4 / 6 first attempt; the 2 failures (a wrong isometric factor, a scene size taken for a part size) pass with the corrected method (not blind); 1 / 1 on a new part read blind (volume −1.2 %). Details in `skills/solidworks/references/photo-and-drawing-to-model.md` |
 
-Known open problem: one assembly (21737) where SolidWorks reports a plane mate as
-over-defined although the planes coincide; the mate test reports it instead of hiding it.
+Batches used to lose assemblies that passed alone: a run killed by the time limit left its
+documents open, and the next runs could not open parts of the same name. The batch runner now
+closes what a run left behind, and stops instead of restarting SolidWorks unless told to.
 
 ## Requirements
 
@@ -139,6 +140,5 @@ scripts/export.py           STEP / IGES / Parasolid / STL / 3MF / PDF / DXF / DW
 scripts/asm_check.py        interference and bill of materials
 scripts/selftest.py         check a new installation
 scripts/f360_*.py           dataset rebuild / assembly / mate tests and batch runners
-scripts/overlay/            coloured, labelled cursors showing what each agent does
 scripts/tests/              feature, drawing and exam tests
 ```

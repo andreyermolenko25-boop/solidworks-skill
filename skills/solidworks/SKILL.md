@@ -52,7 +52,7 @@ failing step is obvious. Check volume, area and bounding box after building
 Each part is its own `.SLDPRT`; insert with `swlib.add_component` (it always sets the exact
 transform: `AddComponent5` alone puts the *bounding-box centre* at the point). Then mate:
 `f360_mates.py` turns joints into SolidWorks mates through reference planes/axes/points it adds
-to the parts (rigid = 3 plane pairs, revolute = axis + plane, slider = 2 planes, cylindrical =
+to the parts (rigid = 2 plane pairs + a point on a plane, revolute = axis + plane, slider = 2 planes, cylindrical =
 axis, ball = point). Test mates by moving every free part and rebuilding: each joint must close
 again (`references/assemblies.md`).
 
@@ -81,13 +81,6 @@ dimension's text from a drawing, it changes the part.
 the material). `sim_beam.py` runs a static study through the
 Simulation add-in and is checked against beam theory; reuse `run_static()` for real parts and
 report the factor of safety with the load case stated (`references/simulation.md`).
-
-## Show what each agent does
-
-`scripts/overlay/agent_overlay.py` draws a coloured, labelled cursor per agent over the screen
-(click-through, never moves the real mouse). Agents call
-`Cursor("Agent 1").to_model(sw, doc, xyz, "Extrude 10 mm")` before each step (labels can be
-in any language).
 
 ## Hard-won traps (read `references/api-traps.md`)
 

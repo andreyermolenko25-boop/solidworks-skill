@@ -44,6 +44,58 @@ class Frame:
         return mul(w, CM)
 
 
+def arc_mid(c):
+    """Midpoint of a Fusion Arc3D: the start point turned by half the sweep about the normal
+    (Fusion arcs run counter-clockwise about their normal)."""
+    ctr, n = vec(c["center_point"]), vec(c["normal"])
+    r = tuple(a - b for a, b in zip(vec(c["start_point"]), ctr))
+    t = (c["end_angle"] - c["start_angle"]) / 2
+    cross = (n[1] * r[2] - n[2] * r[1], n[2] * r[0] - n[0] * r[2], n[0] * r[1] - n[1] * r[0])
+    k = dot(n, r) * (1 - math.cos(t))
+    return tuple(ctr[i] + r[i] * math.cos(t) + cross[i] * math.sin(t) + n[i] * k for i in range(3))
+
+
+SNAP_CM = 1e-5  # ends closer than this are one point; SolidWorks cannot draw shorter curves
+
+
+def clean_loop(loop):
+    """Make a Fusion profile loop drawable as a closed SolidWorks contour.
+    - Ends closer than SNAP_CM become one point and curves shorter than that are dropped
+      (103198: an 80 nm line left a gap SolidWorks does not close).
+    - Curves with a free end are dropped, again and again: Fusion keeps a slit that runs into a
+      region (102760: a line across a ring, a line joining two holes) as a profile edge; it has
+      no area, but in a SolidWorks sketch it leaves an open contour and the extrude fails."""
+    reps = []
+
+    def snap(p):
+        for r in reps:
+            if max(abs(r[a] - p[a]) for a in "xyz") < SNAP_CM:
+                return r
+        reps.append(p)
+        return p
+
+    curves = []
+    for c in loop["profile_curves"]:
+        if c["type"] == "Circle3D":
+            curves.append(c)
+            continue
+        c = dict(c, start_point=snap(c["start_point"]), end_point=snap(c["end_point"]))
+        if c["start_point"] is c["end_point"]:
+            continue  # shorter than SNAP_CM
+        curves.append(c)
+    while True:
+        ends = {}
+        for c in curves:
+            if c["type"] != "Circle3D":
+                for k in ("start_point", "end_point"):
+                    ends[id(c[k])] = ends.get(id(c[k]), 0) + 1
+        keep = [c for c in curves if c["type"] == "Circle3D"
+                or (ends[id(c["start_point"])] > 1 and ends[id(c["end_point"])] > 1)]
+        if len(keep) == len(curves):
+            return dict(loop, profile_curves=curves)
+        curves = keep
+
+
 class Unsupported(Exception):
     pass
 
@@ -82,16 +134,21 @@ def draw_loops(sw, doc, frame, loops):
     seen = set()
 
     def key(c):
-        """Identity of a curve by geometry, so an edge shared by two profiles is drawn once."""
+        """Identity of a curve by geometry, so an edge shared by two profiles is drawn once.
+        An arc also needs its midpoint: the two arcs that split a circle at the same two points
+        share ends, centre and radius (109225: the long arc was taken for the short one and
+        skipped, the profile stayed open and the extrude returned None)."""
         pts = [c.get(k) for k in ("start_point", "end_point", "center_point") if k in c]
         coords = sorted(tuple(round(p[a], 6) for a in "xyz") for p in pts[:2]) + \
             [tuple(round(p[a], 6) for a in "xyz") for p in pts[2:]]
+        if c["type"] == "Arc3D":
+            coords.append(tuple(round(v, 6) for v in arc_mid(c)))
         return (c["type"], tuple(coords), round(c.get("radius", 0), 6))
 
     sm.AddToDB = True
     try:
         for loop in loops:
-            for c in loop["profile_curves"]:
+            for c in clean_loop(loop)["profile_curves"]:
                 t = c["type"]
                 k = key(c)
                 if k in seen:
@@ -118,8 +175,26 @@ def draw_loops(sw, doc, frame, loops):
                     raise Unsupported(f"curve {t}")
     finally:
         sm.AddToDB = False
+    drop_open_contours(doc)
     s.close_sketch_and_select(doc)
     return same_side
+
+
+def drop_open_contours(doc):
+    """Delete segments SolidWorks sees as an open contour. A slit that clean_loop cannot spot
+    (103198: a line from a slot to the outline, ends shared with three curves) has no area in
+    Fusion but makes the SolidWorks extrude fail."""
+    sk = doc.SketchManager.ActiveSketch
+    segs = [g for c in (sk.GetSketchContours() or []) if not c.IsClosed()
+            for g in (c.GetSketchSegments() or [])]
+    if not segs:
+        return 0
+    doc.ClearSelection2(True)
+    for g in segs:
+        g.Select4(True, s.NOTHING)
+    doc.EditDelete()
+    doc.ClearSelection2(True)
+    return len(segs)
 
 
 def extrude(doc, feat, same_side, first_body):

@@ -128,13 +128,15 @@ def main():
     adir = sys.argv[1]
     sw = s.connect()
     ses = s.Session(sw)  # the user's open documents are never closed
-    asm, data, comps_sw = build(sw, adir)
-    r = compare(asm, data, comps_sw)
+    try:
+        asm, data, comps_sw = build(sw, adir)
+        r = compare(asm, data, comps_sw)
+    finally:  # also on an error, or the next run cannot open parts of the same name
+        if "--keep-open" not in sys.argv:
+            ses.close_new()
     # 0.01 cm: STEP -> SolidWorks conversion moves centres of mass by up to ~0.006 cm (worst of 32)
     ok = r["vol_rel"] < 1e-3 and r["com_worst_cm"] < 1e-2
     print("OK" if ok else "MISMATCH", {k: round(v, 6) if isinstance(v, float) else v for k, v in r.items()})
-    if "--keep-open" not in sys.argv:
-        ses.close_new()
     return 0 if ok else 1
 
 

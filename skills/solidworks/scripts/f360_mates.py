@@ -9,11 +9,18 @@ How a joint becomes mates
   positions while leaving the joint's own degrees of freedom free.
 - Reference geometry is added to the part files: planes through the frame origin, axes as
   plane-plane intersections, a point as axis-plane intersection.
-    Rigid        3 planes coincident                 (0 DOF)
+    Rigid        2 planes coincident + the origin point
+                 of side one on side two's third plane (0 DOF)
     Revolute     axis collinear + plane _|_ axis     (rotation about the axis)
     Slider       the 2 planes containing the axis    (translation along it)
     Cylindrical  axis collinear                      (rotation + translation)
     Ball         point coincident                    (3 rotations)
+- A rigid joint's third pair is point-on-plane, not plane-on-plane: two coincident planes
+  already fix the rotation, so a third plane only repeats it, and SolidWorks calls the repeat
+  over-defined when the copies differ by a hair. They do: plane_point_normal snaps a normal
+  within 1e-9 of an axis to that axis, and a joint frame tilted 5.9e-8 rad (21737, Rigid5) was
+  snapped in one part, whose axes lined up with it, and not in the other. A point on a plane
+  constrains one translation only, so there is nothing to disagree about.
 - Bodies of one occurrence are locked to each other (default planes coincident); a nested
   occurrence without joints of its own is locked to its parent. Grounded occurrences and root
   bodies are fixed; a joint to the root without root bodies mates to planes made in the assembly.
@@ -132,9 +139,10 @@ def kind_and_axis(j):
 
 
 def entities_for(kind, axis):
-    """Reference entities each side needs: ('P', normal) plane, ('A', axis), ('O', axis) point."""
+    """Reference entities each side needs: ('P', normal) plane, ('A', axis), ('O', axis) point,
+    ('Q', normal) the origin point on side one and a plane on side two (see the module notes)."""
     others = [k for k in "XYZ" if k != axis]
-    return {"rigid": [("P", "Z"), ("P", "X"), ("P", "Y")],
+    return {"rigid": [("P", "Z"), ("P", "X"), ("Q", "Y")],
             "revolute": [("A", axis), ("P", axis)],
             "slider": [("P", others[0]), ("P", others[1])],
             "cylindrical": [("A", axis)],
@@ -176,8 +184,10 @@ class RefMaker:
         self.doc.FeatureManager.InsertReferencePoint(REFPOINT_INTERSECTION, 0, 0.0, 1)
         return self._name(s.last_feature(self.doc, "RefPoint"), "O")
 
-    def make(self, ent, o, axes):
+    def make(self, ent, o, axes, side=0):
         what, k = ent
+        if what == "Q":
+            what = "O" if side == 0 else "P"
         if what == "P":
             return self.plane(o, axes[k])
         return self.axis(o, axes, k) if what == "A" else self.point(o, axes, k)
@@ -260,7 +270,7 @@ def prepare_parts(sw, paths, world, joints):
             o = to_local(xf, jt["o"])
             axes = {k: dir_to_local(xf, v) for k, v in jt["axes"].items()}
             mk = RefMaker(doc, f"J{ji}{'ab'[si]}")
-            jt.setdefault("names", {})[si] = [mk.make(e, o, axes) for e in jt["ents"]]
+            jt.setdefault("names", {})[si] = [mk.make(e, o, axes, si) for e in jt["ents"]]
             jt.setdefault("local", {})[si] = (o, axes)
         s.typed(doc, "IModelDoc2").Save3(1, 0, 0)
         sw.CloseDoc(doc.GetTitle())
@@ -293,10 +303,10 @@ def add_mate(asm, a, b, mtype):
     mate, err = t.AddMate5(mtype, align, False, 0, 0, 0, 0, 0, 0, 0, 0, False, False, 0, 0)
     asm.ClearSelection2(True)
     if err == OVER_DEFINED:
-        # Seen once (21737, Rigid5): SolidWorks calls a plane pair over-defined although the planes
-        # coincide at the stored positions; afterwards every new mate in that assembly is also
-        # "over-defined". Skipping it left the joint loose, so stop and report instead.
-        raise RuntimeError(f"over-defined mate {a[1]} / {b[1]} (unsolved SolidWorks case)")
+        # A mate that repeats a constraint with a hair of difference (see the module notes; the
+        # rigid joint's third plane did it in 21737). Afterwards every new mate in the assembly is
+        # also "over-defined", and skipping it would leave the joint loose: stop and report.
+        raise RuntimeError(f"over-defined mate {a[1]} / {b[1]}")
     if mate is None or err != 1:
         raise RuntimeError(f"AddMate5 {mtype} {a[1]} / {b[1]}: error {err}")
     return mate
@@ -325,7 +335,7 @@ def mate_all(sw, asm, data, comps_sw, world, parent, bodies_of, joints):
         ends = []
         for si, side in enumerate(jt["sides"]):
             if side is None:  # ground: geometry in the assembly itself
-                names = [ground_maker.make(e, jt["o"], jt["axes"]) for e in jt["ents"]]
+                names = [ground_maker.make(e, jt["o"], jt["axes"], si) for e in jt["ents"]]
                 ends.append((None, names))
             else:
                 occ, bid = side
@@ -451,12 +461,22 @@ def perturb(sw, comps_sw, fixed, rng):
 
 def main():
     adir = sys.argv[1]
-    seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else 1
-    name = os.path.basename(os.path.normpath(adir))
-    data = json.load(open(os.path.join(adir, "assembly.json"), encoding="utf-8"))
     sw = s.connect()
     ses = s.Session(sw)  # the user's open documents are never closed
     ses.close_new()
+    try:
+        return run(sw, adir)
+    finally:
+        # also on an error: documents left open keep their titles, and the next run's copies of
+        # the same parts then fail to open (OpenDoc6 65536)
+        if "--keep-open" not in sys.argv:
+            ses.close_new()
+
+
+def run(sw, adir):
+    seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else 1
+    name = os.path.basename(os.path.normpath(adir))
+    data = json.load(open(os.path.join(adir, "assembly.json"), encoding="utf-8"))
     # fresh copies each run (reference geometry is added to them); old copies may still be locked
     # by SolidWorks, so use a new folder and clean up old ones when possible
     for old in os.listdir(os.path.join(fa.WORK, name)) if os.path.isdir(os.path.join(fa.WORK, name)) else ():
@@ -497,8 +517,6 @@ def main():
          "moved_at_creation_m": round(moved, 9), "pushed_err": round(pushed, 6), "worst_pos_m": round(worst_p, 9),
          "worst_ang_rad": round(worst_a, 9), "bad": bad}
     print("OK" if ok else "MISMATCH", r)
-    if "--keep-open" not in sys.argv:
-        ses.close_new()
     return 0 if ok else 1
 
 
