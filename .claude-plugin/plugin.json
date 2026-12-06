@@ -1,0 +1,13 @@
+{
+  "name": "solidworks",
+  "version": "0.1.0",
+  "description": "Drive SOLIDWORKS from Claude over its COM API: parts feature by feature, assemblies with real mates, drawings checked against ISO / PN-EN ISO / ASME with a signed title block, exports, interference and BOM, mass and Simulation strength checks.",
+  "author": {
+    "name": "Andrii Yermolenko",
+    "url": "https://github.com/andreyermolenko25-boop"
+  },
+  "homepage": "https://github.com/andreyermolenko25-boop/solidworks-skill",
+  "repository": "https://github.com/andreyermolenko25-boop/solidworks-skill",
+  "license": "MIT",
+  "keywords": ["solidworks", "cad", "mechanical-engineering", "technical-drawing", "iso", "asme", "simulation", "pywin32"]
+}

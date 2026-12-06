@@ -1,0 +1,22 @@
+{
+  "name": "solidworks-skill",
+  "description": "A Claude Code plugin for driving SOLIDWORKS: parts, mated assemblies, norm-checked drawings, exports and strength checks.",
+  "owner": {
+    "name": "Andrii Yermolenko",
+    "url": "https://github.com/andreyermolenko25-boop"
+  },
+  "plugins": [
+    {
+      "name": "solidworks",
+      "source": "./",
+      "description": "Drive SOLIDWORKS from Claude: parts, mated assemblies, norm-checked drawings (ISO, PN-EN ISO, ASME), exports, interference, BOM and Simulation checks.",
+      "version": "0.1.0",
+      "license": "MIT",
+      "keywords": [
+        "solidworks",
+        "cad"
+      ],
+      "category": "development"
+    }
+  ]
+}

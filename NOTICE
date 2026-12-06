@@ -1,0 +1,35 @@
+This skill adapts ideas and API argument patterns from these MIT-licensed projects. Their
+copyright and licence notices are kept here as the MIT licence requires.
+
+hjbaard/SolidWorks-MCP — https://github.com/hjbaard/SolidWorks-MCP
+  Used in: partspec.py (Hole Wizard values, sweep, loft, mirror), export.py (STL settings),
+  asm_check.py (interference), selftest.py (the self-test idea).
+  Copyright (c) 2026 Henk Jan Baard. MIT License.
+
+kbedrich/solidworks-agent — https://github.com/kbedrich/solidworks-agent
+  Used in: swlib.Session (close only documents this run opened, by COM identity), export.py.
+  Copyright (c) 2026 SolidWorks Automation Skill Contributors. MIT License.
+
+wzyn20051216/solidworks-automation-skill — https://github.com/wzyn20051216/solidworks-automation-skill
+  Upstream of kbedrich/solidworks-agent.
+  Copyright (c) 2026 SolidWorks Automation Skill Contributors. MIT License.
+
+MIT License text (applies to the portions above):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+SOLIDWORKS is a trademark of Dassault Systemes SolidWorks Corporation. This project is
+independent and not affiliated with or endorsed by Dassault Systemes.

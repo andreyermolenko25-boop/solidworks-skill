@@ -1,0 +1,368 @@
+{
+ "_about": "Drawing-norm profiles. The agent asks the user to pick one before any drawing and then follows it without exceptions; tools/check_drawing.py enforces it. Values are parameters taken from the listed standards, not their text (standards are copyrighted; buy them from ISO / PKN / ASME for compliance work). Fields marked verify:true still need checking against a purchased copy.",
+ "profiles": {
+  "ISO": {
+   "name": "ISO (international; adopted in the EU as EN ISO)",
+   "region": "World / European Union",
+   "solidworks_drafting_standard": "ISO",
+   "projection": "first_angle",
+   "units": "mm",
+   "decimal_marker": "comma",
+   "sheet_standard": "ISO 5457",
+   "sheets_mm": {
+    "A0": [
+     1189,
+     841
+    ],
+    "A1": [
+     841,
+     594
+    ],
+    "A2": [
+     594,
+     420
+    ],
+    "A3": [
+     420,
+     297
+    ],
+    "A4": [
+     297,
+     210
+    ]
+   },
+   "frame_margin_mm": {
+    "filing_edge_left": 20,
+    "other_edges": 10
+   },
+   "title_block_standard": "ISO 7200",
+   "title_block_position": "bottom_right",
+   "title_block_max_width_mm": 180,
+   "title_block_fields": [
+    {
+     "key": "legal_owner",
+     "label": "Legal owner",
+     "required": true
+    },
+    {
+     "key": "identification_number",
+     "label": "Identification number",
+     "required": true,
+     "max_chars": 16
+    },
+    {
+     "key": "revision_index",
+     "label": "Revision",
+     "required": false,
+     "max_chars": 2
+    },
+    {
+     "key": "date_of_issue",
+     "label": "Date of issue",
+     "required": true,
+     "format": "YYYY-MM-DD"
+    },
+    {
+     "key": "sheet_number",
+     "label": "Sheet",
+     "required": true,
+     "max_chars": 4
+    },
+    {
+     "key": "number_of_sheets",
+     "label": "Sheets",
+     "required": false
+    },
+    {
+     "key": "language_code",
+     "label": "Lang.",
+     "required": false
+    },
+    {
+     "key": "title",
+     "label": "Title",
+     "required": true
+    },
+    {
+     "key": "supplementary_title",
+     "label": "Supplementary title",
+     "required": false
+    },
+    {
+     "key": "creator",
+     "label": "Created by",
+     "required": true,
+     "verify": true
+    },
+    {
+     "key": "approval_person",
+     "label": "Approved by",
+     "required": true,
+     "verify": true
+    },
+    {
+     "key": "document_type",
+     "label": "Document type",
+     "required": true,
+     "verify": true
+    },
+    {
+     "key": "document_status",
+     "label": "Document status",
+     "required": false
+    },
+    {
+     "key": "scale",
+     "label": "Scale",
+     "required": true
+    },
+    {
+     "key": "material",
+     "label": "Material",
+     "required": false
+    },
+    {
+     "key": "mass",
+     "label": "Mass",
+     "required": false
+    }
+   ],
+   "projection_symbol_required": true,
+   "scales_standard": "ISO 5455",
+   "scales_allowed": [
+    "50:1",
+    "20:1",
+    "10:1",
+    "5:1",
+    "2:1",
+    "1:1",
+    "1:2",
+    "1:5",
+    "1:10",
+    "1:20",
+    "1:50",
+    "1:100",
+    "1:200",
+    "1:500",
+    "1:1000"
+   ],
+   "lines_standard": "ISO 128-2 (now ISO 128-2:2020)",
+   "line_widths_mm": [
+    0.13,
+    0.18,
+    0.25,
+    0.35,
+    0.5,
+    0.7,
+    1.0,
+    1.4,
+    2.0
+   ],
+   "line_thick_to_thin_ratio": 2,
+   "lettering_standard": "ISO 3098",
+   "lettering": {
+    "type": "B",
+    "slant": "vertical_or_15deg",
+    "heights_mm": [
+     2.5,
+     3.5,
+     5,
+     7,
+     10,
+     14,
+     20
+    ]
+   },
+   "dimensioning_standard": "ISO 129-1",
+   "general_tolerances_standard": "ISO 2768-1",
+   "general_tolerance_default": "ISO 2768-m",
+   "fits_standard": "ISO 286",
+   "gdt_standard": "ISO 1101 (GPS)",
+   "surface_texture_standard": "ISO 21920-1 (replaced ISO 1302)",
+   "references": [
+    "ISO 5457",
+    "ISO 7200:2004",
+    "ISO 128 series",
+    "ISO 129-1",
+    "ISO 3098",
+    "ISO 5455",
+    "ISO 5456-2",
+    "ISO 2768-1",
+    "ISO 286",
+    "ISO 1101",
+    "ISO 21920-1"
+   ]
+  },
+  "PN-EN-ISO": {
+   "name": "Polska (PN-EN ISO)",
+   "region": "Poland",
+   "inherits": "ISO",
+   "language": "pl",
+   "decimal_marker": "comma",
+   "date_format": "YYYY-MM-DD",
+   "title_block_labels_pl": {
+    "legal_owner": "Właściciel",
+    "identification_number": "Nr rysunku",
+    "revision_index": "Zmiana",
+    "date_of_issue": "Data",
+    "sheet_number": "Arkusz",
+    "number_of_sheets": "Arkuszy",
+    "title": "Nazwa",
+    "creator": "Opracował",
+    "checker": "Sprawdził",
+    "approval_person": "Zatwierdził",
+    "document_type": "Rodzaj dokumentu",
+    "scale": "Skala",
+    "material": "Materiał",
+    "mass": "Masa",
+    "supplementary_title": "Nazwa uzupełniająca",
+    "document_status": "Status dokumentu",
+    "language_code": "Język"
+   },
+   "extra_fields": [
+    {
+     "key": "checker",
+     "label": "Sprawdził",
+     "required": false
+    }
+   ],
+   "references": [
+    "PN-EN ISO 5457",
+    "PN-EN ISO 7200",
+    "PN-EN ISO 128",
+    "PN-EN ISO 129-1",
+    "PN-EN ISO 3098",
+    "PN-EN ISO 5455",
+    "PN-EN ISO 2768-1"
+   ],
+   "note": "Polish adoptions of the ISO standards (via EN ISO). Check current editions at PKN (pkn.pl); many teaching materials still cite 2002 editions."
+  },
+  "ASME": {
+   "name": "ASME (USA)",
+   "region": "United States",
+   "solidworks_drafting_standard": "ANSI",
+   "projection": "third_angle",
+   "units": "inch_or_mm",
+   "decimal_marker": "point",
+   "sheet_standard": "ASME Y14.1 (inch) / Y14.1M (metric)",
+   "sheets_in": {
+    "A": [
+     11,
+     8.5
+    ],
+    "B": [
+     17,
+     11
+    ],
+    "C": [
+     22,
+     17
+    ],
+    "D": [
+     34,
+     22
+    ],
+    "E": [
+     44,
+     34
+    ]
+   },
+   "title_block_standard": "ASME Y14.100",
+   "title_block_position": "bottom_right",
+   "title_block_fields": [
+    {
+     "key": "title",
+     "label": "TITLE",
+     "required": true
+    },
+    {
+     "key": "identification_number",
+     "label": "DWG NO.",
+     "required": true
+    },
+    {
+     "key": "cage_code",
+     "label": "CAGE CODE",
+     "required": false
+    },
+    {
+     "key": "size",
+     "label": "SIZE",
+     "required": true
+    },
+    {
+     "key": "scale",
+     "label": "SCALE",
+     "required": true
+    },
+    {
+     "key": "sheet_number",
+     "label": "SHEET",
+     "required": true
+    },
+    {
+     "key": "revision_index",
+     "label": "REV",
+     "required": true
+    },
+    {
+     "key": "legal_owner",
+     "label": "COMPANY",
+     "required": true
+    },
+    {
+     "key": "creator",
+     "label": "DRAWN",
+     "required": true
+    },
+    {
+     "key": "checker",
+     "label": "CHECKED",
+     "required": false
+    },
+    {
+     "key": "approval_person",
+     "label": "APPROVED",
+     "required": true
+    },
+    {
+     "key": "date_of_issue",
+     "label": "DATE",
+     "required": true
+    },
+    {
+     "key": "material",
+     "label": "MATERIAL",
+     "required": false
+    },
+    {
+     "key": "finish",
+     "label": "FINISH",
+     "required": false
+    },
+    {
+     "key": "tolerance_block",
+     "label": "UNLESS OTHERWISE SPECIFIED",
+     "required": true
+    }
+   ],
+   "projection_symbol_required": true,
+   "dimensioning_standard": "ASME Y14.5-2018",
+   "gdt_standard": "ASME Y14.5-2018",
+   "verify": true,
+   "references": [
+    "ASME Y14.1",
+    "ASME Y14.3",
+    "ASME Y14.5-2018",
+    "ASME Y14.100"
+   ]
+  }
+ },
+ "also_available_in_solidworks": [
+  "DIN",
+  "JIS",
+  "BSI",
+  "GOST",
+  "GB"
+ ]
+}

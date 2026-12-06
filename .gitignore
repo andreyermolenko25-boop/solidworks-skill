@@ -1,0 +1,15 @@
+# Fusion 360 Gallery data is licensed for non-commercial research only and may not be
+# redistributed: never commit it or anything rebuilt from it (models/ holds rebuilt parts,
+# drawings of them, exam parts and test output).
+data/
+models/
+results/
+
+# Local output and caches
+__pycache__/
+*.pyc
+.ruff_cache/
+~$*
+*.log
+*_out.txt
+*_err.txt
