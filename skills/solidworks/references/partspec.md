@@ -47,7 +47,8 @@ More features (argument patterns adapted from hjbaard/SolidWorks-MCP, MIT; see `
 
 - `wizard`: SolidWorks' own ISO tables (ISO 273 clearance, ISO 4762 counterbore, ISO 10642
   countersink, tapped with a cosmetic thread). All points go in one Hole Wizard feature; the
-  first point is put exactly where asked (the wizard alone lands ~0.04 mm off).
+  first point is put exactly where asked (the wizard alone lands ~0.04 mm off), and the points
+  get dimensions from the sketch origin so drawings can locate them.
 - `sweep`: `d` sweeps a round section; otherwise `profile` is a sketch that must cross the
   path's start, perpendicular to it. Path corners are rounded with `bend` (mm), which must fit.
 - `loft`: sections in order; start them at matching corners (rectangles do) or the loft twists.

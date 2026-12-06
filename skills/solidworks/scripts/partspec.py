@@ -186,23 +186,28 @@ def draw(doc, items, i, off, sf, dims=True):
 
 
 def locate_circles(doc, made, p2):
-    """Position dimensions of circle centres from the sketch origin: one horizontal dimension per
-    distinct x and one vertical per distinct y (sketch axes), so a hole pattern is located once."""
+    """Position dimensions of circle centres from the sketch origin (see locate_points)."""
     circles = [(segs[0], it["circle"]) for kind, segs, it in made if kind == "circle"]
-    if not circles:
+    locate_points(doc, [(seg.GetCenterPoint2(), p2((c[0], c[1]))) for seg, c in circles])
+
+
+def locate_points(doc, pts):
+    """Dimensions locating sketch points [(SketchPoint, (u, v) in sketch metres)] from the sketch
+    origin: one horizontal dimension per distinct u and one vertical per distinct v (sketch axes),
+    so a hole pattern is located once. Needs the sketch open for editing."""
+    if not pts:
         return
-    pts = [(seg, p2((c[0], c[1])), c[2]) for seg, c in circles]
-    lo_y = min(q[1] for _, q, _ in pts)
-    lo_x = min(q[0] for _, q, _ in pts)
+    lo_y = min(q[1] for _, q in pts)
+    lo_x = min(q[0] for _, q in pts)
     done_x, done_y = set(), set()
-    for seg, (x, y), d in pts:
+    for pt, (x, y) in pts:
         for axis, val, done in (("h", x, done_x), ("v", y, done_y)):
             key = round(val, 7)
             if abs(val) < 1e-7 or key in done:
                 continue
             done.add(key)
             doc.ClearSelection2(True)
-            if not seg.GetCenterPoint2().Select4(False, s.NOTHING):
+            if not pt.Select4(False, s.NOTHING):
                 continue
             if not doc.Extension.SelectByID2("Point1@Origin", "EXTSKETCHPOINT", 0, 0, 0, True, 0,
                                              s.NOTHING, 0):
@@ -453,11 +458,18 @@ def wizard(sw, doc, ft):
     pts = sk.GetSketchPoints2()
     u, v = sf.to_2d(p0)[:2]
     pts[0].SetCoords(u, v, 0)
+    placed = [(pts[0], (u, v))]
     sm.AddToDB = True
     for at in ft["at"][1:]:
         u, v = sf.to_2d(world(i, off, at))[:2]
-        sm.CreatePoint(u, v, 0)
+        placed.append((sm.CreatePoint(u, v, 0), (u, v)))
     sm.AddToDB = False
+    # dimensions locating the holes from the sketch origin: the part is fully dimensioned and
+    # the drawing takes them from it (coordinates alone would leave the holes unlocated there)
+    try:
+        locate_points(doc, placed)
+    except Exception:
+        pass  # dimensions are for the drawing; the points are already exact
     sm.InsertSketch(True)
     doc.EditRebuild3()
     return f

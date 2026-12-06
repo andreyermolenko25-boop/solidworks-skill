@@ -70,7 +70,10 @@ assembly you hand over.
 drawing that fails a check, and **look at the `.PNG` it writes** before handing it over (the
 checker cannot judge whether dimensioning is complete or readable). Ask the user for the names
 of creator / checker / approver; never invent them. For a good drawing, put hole-sketch origins
-on a real edge or corner of the part, so dimensions run from a visible datum.
+on a real edge or corner of the part, so dimensions run from a visible datum, and make holes
+with the Hole Wizard: the drawing then uses SolidWorks' own hole callout ("4 x ⌀6,6 THRU ALL").
+Let SolidWorks make what it can (views, model dimensions, hole callouts); never edit a model
+dimension's text from a drawing, it changes the part.
 
 ## Mass and strength
 

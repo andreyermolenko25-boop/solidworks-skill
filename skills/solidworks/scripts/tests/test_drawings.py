@@ -21,8 +21,10 @@ OUT = os.path.abspath(os.path.join(HERE, "..", "..", "models", "drawing_test"))
 BRACKET = {"material": "AISI 1020", "features": [
     {"type": "extrude", "on": "Z=0", "sketch": [{"rect": [0, 0, 80, 50]}], "depth": 8},
     {"type": "extrude", "on": "+Z face", "sketch": [{"rect": [-34, 0, 12, 50]}], "depth": 32},
-    {"type": "hole", "on": "+Z face", "at": [[10, 15], [10, -15], [30, 15], [30, -15]], "d": 6.6,
-     "depth": "through"},
+    # M6 clearance, normal fit (ISO 273: 6.6 mm) through the Hole Wizard, so the drawing gets
+    # SolidWorks' own hole callout "4× ⌀6,6 THRU"
+    {"type": "wizard", "kind": "clearance", "size": "M6", "on": "+Z face",
+     "at": [[10, 15], [10, -15], [30, 15], [30, -15]]},
     {"type": "fillet", "r": 3, "edges": {"parallel": "Y"}},
 ]}
 

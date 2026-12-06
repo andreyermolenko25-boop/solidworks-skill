@@ -15,6 +15,7 @@ fields.json example (dates YYYY-MM-DD; signatures are name + date per role):
      "material": "S235JR", "revision_index": "A"}
 """
 import datetime
+import math
 import json
 import os
 import sys
@@ -279,7 +280,6 @@ def arrange_dims(vv, k, h_side, v_side, log=print):
 
 # ---------- main entry ----------
 DIM_RADIAL, DIM_DIAMETER = 5, 6  # swDimensionType_e
-TEXT_PREFIX = 1                  # swDimensionTextParts_e: prefix (holds "<MOD-DIAM>" / "R")
 
 
 def _cylinders(part):
@@ -294,49 +294,79 @@ def _cylinders(part):
     return out
 
 
-def _drawing_diameter(doc, vv, model_dd, xf, mu, axis, fx, fy, r, px, py):
-    """Swap the model diameter dimension model_dd (text at px, py) for a drawing-only one on the circle centred
-    at (fx, fy) in view vv. Returns the new DisplayDimension, or None (nothing changed) when the
-    hole's axis does not point out of this view."""
-    d = tuple(mu.CreateVector(s.darr(axis)).MultiplyTransform(xf).ArrayData)
-    if abs(d[2]) < 0.999 * (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5:
-        return None
-    R = r * vv.ScaleDecimal
-    doc.ActivateView(vv.Name)
-    doc.ClearSelection2(True)
-    # on the circle at 45°, clear of the centre-mark lines
-    ex, ey = fx + R * 0.7071, fy + R * 0.7071
-    if not doc.Extension.SelectByID2("", "EDGE", ex, ey, 0, False, 0, s.NOTHING, 0):
-        return None
-    new = doc.AddDiameterDimension2(px, py, 0)
-    doc.ClearSelection2(True)
-    if new is None:
-        return None
-    # the model dimension leaves the drawing only; the part keeps it. Annotation.Select3 does not
-    # pick a model dimension in a drawing; its name "D1@Sketch4@<model>@<view>" does.
+def hole_callouts(sw, doc, views, part, log=print):
+    """SolidWorks' own hole callout ("4× ⌀6,6 THRU", counted by SolidWorks) for every Hole Wizard
+    feature, in the first view that sees its holes as circles. The callout belongs to the drawing
+    and follows the part, which stays untouched. The part's own diameter dimension of those
+    holes, if one was inserted, leaves the drawing. Returns the callouts made."""
+    mu = sw.GetMathUtility()
+    made = []
+    f = part.FirstFeature()
+    while f:
+        if f.GetTypeName2() == "HoleWzd":
+            cyl = []
+            for face in f.GetFaces() or ():
+                srf = face.GetSurface()
+                if srf.IsCylinder():
+                    c = srf.CylinderParams
+                    cyl.append((c[6], tuple(c[0:3]), tuple(c[3:6])))
+            if cyl:
+                r, o, axis = min(cyl)  # the smallest bore: the clearance / tap drill
+                for vv in views:
+                    if vv is None:
+                        continue
+                    xf = vv.ModelToViewTransform
+                    d = tuple(mu.CreateVector(s.darr(axis)).MultiplyTransform(xf).ArrayData)
+                    if abs(d[2]) < 0.999 * math.sqrt(sum(x * x for x in d)):
+                        continue  # seen from the side here
+                    fx, fy = tuple(mu.CreatePoint(s.darr(o)).MultiplyTransform(xf).ArrayData)[:2]
+                    R = r * vv.ScaleDecimal
+                    doc.ActivateView(vv.Name)
+                    doc.ClearSelection2(True)
+                    # on the circle at 45°, clear of the centre-mark lines
+                    if not doc.Extension.SelectByID2("", "EDGE", fx + R * 0.7071, fy + R * 0.7071, 0,
+                                                     False, 0, s.NOTHING, 0):
+                        log(f"  hole callout: could not pick the edge of {f.Name} in {vv.Name}")
+                        continue
+                    dd = doc.AddHoleCallout2(fx + 10 * MM, fy + 10 * MM, 0)
+                    doc.ClearSelection2(True)
+                    if dd is None:
+                        log(f"  hole callout: SolidWorks made none for {f.Name} in {vv.Name}")
+                        continue
+                    dd.GetAnnotation().Color = 0  # black; SolidWorks draws callouts grey
+                    _drop_model_diameters(doc, vv, 2 * r)
+                    made.append(dd)
+                    break
+        f = f.GetNextFeature()
+    return made
+
+
+def _drop_model_diameters(doc, vv, d):
+    """Remove from the drawing (not from the part) the model diameter dimensions of size d in vv.
+    Annotation.Select3 does not pick model dimensions in a drawing; the name
+    "D1@Sketch4@<model>@<view>" does."""
     model = os.path.splitext(os.path.basename(vv.GetReferencedModelName()))[0]
-    name = f"{model_dd.GetDimension2(0).FullName.rsplit('@', 1)[0]}@{model}@{vv.Name}"
+    for dd in vv.GetDisplayDimensions() or ():
+        dim = dd.GetDimension2(0)
+        if dd.Type2 != DIM_DIAMETER or abs(dim.SystemValue - d) > 1e-7 or dim.DrivenState != 2:
+            continue  # 2 = driving: a model dimension
+        doc.ClearSelection2(True)
+        if doc.Extension.SelectByID2(f"{dim.FullName.rsplit('@', 1)[0]}@{model}@{vv.Name}",
+                                     "DIMENSION", 0, 0, 0, False, 0, s.NOTHING, 0):
+            doc.EditDelete()
     doc.ClearSelection2(True)
-    if doc.Extension.SelectByID2(name, "DIMENSION", 0, 0, 0, False, 0, s.NOTHING, 0):
-        doc.EditDelete()
-    doc.ClearSelection2(True)
-    return new
 
 
-def tidy_round_dims(sw, doc, vv, part, p, off=7 * MM):
-    """Diameter and radius dimensions: "4× ⌀6.6" when the same hole appears several times (one
-    callout for a hole pattern), and the text pulled in next to its feature, just outside the
-    view (SolidWorks leaves it far away, with a leader across the sheet).
-
-    The multiplier never goes on a model dimension: those share their text with the part, so
-    the part would change (and be saved). The model dimension leaves the drawing instead (the
-    part keeps it) and a drawing-only diameter dimension on the same circle carries "4×"."""
+def tidy_round_dims(sw, vv, part, off=7 * MM):
+    """Diameter and radius dimensions and hole callouts: the text pulled in next to its feature,
+    just outside the view (SolidWorks leaves it far away, with a leader across the sheet). Never
+    edit a model dimension's text here (a "4×" prefix): it is shared with the part, so the part
+    would change. Hole patterns get their count from hole_callouts instead."""
     cyl = _cylinders(part)
     mu = sw.GetMathUtility()
     xf = vv.ModelToViewTransform
     ox0, oy0, ox1, oy1 = vv.GetOutline()
     cx, cy = (ox0 + ox1) / 2, (oy0 + oy1) / 2
-    times = "X" if p.get("units") == "in" or "ASME" in p.get("key", "") else "×"
     for dd in vv.GetDisplayDimensions() or ():
         t = dd.Type2
         if t not in (DIM_RADIAL, DIM_DIAMETER):
@@ -354,22 +384,20 @@ def tidy_round_dims(sw, doc, vv, part, p, off=7 * MM):
             continue
         ann = dd.GetAnnotation()
         px, py = tuple(ann.GetPosition())[:2]
-        # the feature this callout points at: the projected axis nearest to the text
+        # the feature this callout points at: the leader always runs to the edge the dimension
+        # was made on, so take the projected axis whose circle a leader line ends on
         pts = [tuple(mu.CreatePoint(s.darr(o)).MultiplyTransform(xf).ArrayData)[:2] for _, o in axes]
-        fx, fy = min(pts, key=lambda q: (q[0] - px) ** 2 + (q[1] - py) ** 2)
-        if t == DIM_DIAMETER and len(axes) > 1:
-            own = _drawing_diameter(doc, vv, dd, xf, mu, same[0][2], fx, fy, r, px, py)
-            if own is None:
-                continue  # hole not seen as a circle here: leave the model dimension as it is
-            dd, ann = own, own.GetAnnotation()
-            ann.Color = 0  # black: SolidWorks draws drawing-only dimensions grey
-            value = ""
-            if p.get("decimal_marker") == "comma":
-                # drawing-only dimensions ignore the separator option (model ones follow it), so
-                # the value is written out and the live one hidden
-                value = f"{2 * r * 1000:.3f}".rstrip("0").rstrip(".").replace(".", ",")
-                dd.ShowDimensionValue = False
-            dd.SetText(TEXT_PREFIX, f"{len(axes)}{times} <MOD-DIAM>{value}")
+        R = r * vv.ScaleDecimal
+        ends = []
+        data = ann.GetDisplayData()
+        for i in range(data.GetLineCount()):
+            ln = data.GetLineAtIndex3(i)
+            ends += [(ln[4], ln[5]), (ln[7], ln[8])]
+        if ends:
+            fx, fy = min(pts, key=lambda q: min(abs(math.hypot(e[0] - q[0], e[1] - q[1]) - R)
+                                                for e in ends))
+        else:
+            fx, fy = min(pts, key=lambda q: (q[0] - px) ** 2 + (q[1] - py) ** 2)
         dx, dy = fx - cx, fy - cy
         n = max((dx * dx + dy * dy) ** 0.5, 1e-9)
         dx, dy = dx / n, dy / n
@@ -379,6 +407,20 @@ def tidy_round_dims(sw, doc, vv, part, p, off=7 * MM):
         while ox0 <= x <= ox1 and oy0 <= y <= oy1 and k_ < 400:
             x, y, k_ = x + dx * step, y + dy * step, k_ + 1
         ann.SetPosition2(x + dx * off, y + dy * off, 0)
+        # the anchor is outside, but the text may still reach back over the view (horizontal
+        # text with a shoulder): move on until no corner of a text piece is inside
+        m = 1 * MM
+        for _ in range(40):
+            data = ann.GetDisplayData()
+            corners = []
+            for i in range(data.GetTextCount()):
+                tx, ty = tuple(data.GetTextPositionAtIndex(i))[:2]
+                h = data.GetTextHeightAtIndex(i)
+                corners += [(tx, ty), (tx, ty + h)]
+            if not any(ox0 - m <= a <= ox1 + m and oy0 - m <= b <= oy1 + m for a, b in corners):
+                break
+            x, y = x + dx * step, y + dy * step
+            ann.SetPosition2(x + dx * off, y + dy * off, 0)
 
 
 def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log=print,
@@ -483,8 +525,10 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
             raise RuntimeError(f"sheet scale did not stick: {got[2]}:{got[3]}, wanted {sc}")
         # dimensions defined in the part. 8 (swInsertDimensions) alone inserted nothing: sketch
         # dimensions made by the API are not "marked for drawing", so add marked (32768) and
-        # not-marked (524288) ones.
-        doc.InsertModelAnnotations3(0, 8 | 32768 | 524288, True, True, False, False)
+        # not-marked (524288) ones. Hole Wizard holes are located by their position sketch, whose
+        # dimensions come only with swInsertHoleWizardLocationDimensions (131072); their size is
+        # in the hole callout (hole_callouts), so not the profile dimensions (65536).
+        doc.InsertModelAnnotations3(0, 8 | 32768 | 524288 | 131072, True, True, False, False)
         if auto_dims:  # parts without sketch dimensions (imported / rebuilt): let SolidWorks add them
             vv = doc.GetFirstView().GetNextView()
             while vv:
@@ -513,9 +557,10 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
             if vv is not None:
                 arrange_dims(vv, k, *sides[role], log=log)
 
+        hole_callouts(sw, doc, (vfront, vtop, vside), part, log=log)
         for vv in (vfront, vtop, vside):
             if vv is not None:
-                tidy_round_dims(sw, doc, vv, part, p)
+                tidy_round_dims(sw, vv, part)
 
         # Layout from each view's FULL box: its outline plus its dimension texts (the outline alone
         # left dimensions on the title block). Top view below the front view (first angle) or above

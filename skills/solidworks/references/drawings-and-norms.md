@@ -75,6 +75,12 @@ Good drawings start in the model: put the sketch origin of hole sketches on a da
 corner of the part, so position dimensions run from a real edge (dimensions from an origin in
 the middle of a plate run from an invisible point).
 
+Make holes with the Hole Wizard (`wizard` in a part spec), not as plain cuts: the drawing then
+gets SolidWorks' own hole callout ("4 x ⌀ 6,6 THRU ALL" / "4X ⌀ 6.6 THRU ALL"), counted by
+SolidWorks, linked to the part and in the norm's decimal marker, and the wizard's position
+dimensions locate the holes. The drawing never edits the part: model dimension texts are
+shared with the part, so nothing is written into them.
+
 ## 4. Limits
 
 - The profiles hold parameters from the standards, not their text. Fields marked
