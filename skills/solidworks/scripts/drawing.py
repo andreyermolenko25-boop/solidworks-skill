@@ -14,7 +14,6 @@ fields.json example (dates YYYY-MM-DD; signatures are name + date per role):
      "date_of_issue": "2026-12-06", "document_type": "Rysunek wykonawczy",
      "material": "S235JR", "revision_index": "A"}
 """
-import re
 import datetime
 import json
 import os
@@ -295,10 +294,43 @@ def _cylinders(part):
     return out
 
 
-def tidy_round_dims(sw, vv, part, p, off=7 * MM):
+def _drawing_diameter(doc, vv, model_dd, xf, mu, axis, fx, fy, r, px, py):
+    """Swap the model diameter dimension model_dd (text at px, py) for a drawing-only one on the circle centred
+    at (fx, fy) in view vv. Returns the new DisplayDimension, or None (nothing changed) when the
+    hole's axis does not point out of this view."""
+    d = tuple(mu.CreateVector(s.darr(axis)).MultiplyTransform(xf).ArrayData)
+    if abs(d[2]) < 0.999 * (d[0] ** 2 + d[1] ** 2 + d[2] ** 2) ** 0.5:
+        return None
+    R = r * vv.ScaleDecimal
+    doc.ActivateView(vv.Name)
+    doc.ClearSelection2(True)
+    # on the circle at 45°, clear of the centre-mark lines
+    ex, ey = fx + R * 0.7071, fy + R * 0.7071
+    if not doc.Extension.SelectByID2("", "EDGE", ex, ey, 0, False, 0, s.NOTHING, 0):
+        return None
+    new = doc.AddDiameterDimension2(px, py, 0)
+    doc.ClearSelection2(True)
+    if new is None:
+        return None
+    # the model dimension leaves the drawing only; the part keeps it. Annotation.Select3 does not
+    # pick a model dimension in a drawing; its name "D1@Sketch4@<model>@<view>" does.
+    model = os.path.splitext(os.path.basename(vv.GetReferencedModelName()))[0]
+    name = f"{model_dd.GetDimension2(0).FullName.rsplit('@', 1)[0]}@{model}@{vv.Name}"
+    doc.ClearSelection2(True)
+    if doc.Extension.SelectByID2(name, "DIMENSION", 0, 0, 0, False, 0, s.NOTHING, 0):
+        doc.EditDelete()
+    doc.ClearSelection2(True)
+    return new
+
+
+def tidy_round_dims(sw, doc, vv, part, p, off=7 * MM):
     """Diameter and radius dimensions: "4× ⌀6.6" when the same hole appears several times (one
     callout for a hole pattern), and the text pulled in next to its feature, just outside the
-    view (SolidWorks leaves it far away, with a leader across the sheet)."""
+    view (SolidWorks leaves it far away, with a leader across the sheet).
+
+    The multiplier never goes on a model dimension: those share their text with the part, so
+    the part would change (and be saved). The model dimension leaves the drawing instead (the
+    part keeps it) and a drawing-only diameter dimension on the same circle carries "4×"."""
     cyl = _cylinders(part)
     mu = sw.GetMathUtility()
     xf = vv.ModelToViewTransform
@@ -318,11 +350,6 @@ def tidy_round_dims(sw, vv, part, p, off=7 * MM):
             q = tuple(round(o[i] - dot * a[i], 7) for i in range(3))
             if q not in [x[0] for x in axes]:
                 axes.append((q, o))
-        if t == DIM_DIAMETER and len(axes) > 1:
-            # imported dimensions share their text with the part, so a multiplier from an
-            # earlier drawing (maybe another norm) may already be there: replace it
-            pre = re.sub(r"^\s*\d+\s*\S?\s*(?=<MOD-DIAM>)", "", dd.GetText(TEXT_PREFIX) or "")
-            dd.SetText(TEXT_PREFIX, f"{len(axes)}{times} {pre or '<MOD-DIAM>'}")
         if not axes:
             continue
         ann = dd.GetAnnotation()
@@ -330,6 +357,19 @@ def tidy_round_dims(sw, vv, part, p, off=7 * MM):
         # the feature this callout points at: the projected axis nearest to the text
         pts = [tuple(mu.CreatePoint(s.darr(o)).MultiplyTransform(xf).ArrayData)[:2] for _, o in axes]
         fx, fy = min(pts, key=lambda q: (q[0] - px) ** 2 + (q[1] - py) ** 2)
+        if t == DIM_DIAMETER and len(axes) > 1:
+            own = _drawing_diameter(doc, vv, dd, xf, mu, same[0][2], fx, fy, r, px, py)
+            if own is None:
+                continue  # hole not seen as a circle here: leave the model dimension as it is
+            dd, ann = own, own.GetAnnotation()
+            ann.Color = 0  # black: SolidWorks draws drawing-only dimensions grey
+            value = ""
+            if p.get("decimal_marker") == "comma":
+                # drawing-only dimensions ignore the separator option (model ones follow it), so
+                # the value is written out and the live one hidden
+                value = f"{2 * r * 1000:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+                dd.ShowDimensionValue = False
+            dd.SetText(TEXT_PREFIX, f"{len(axes)}{times} <MOD-DIAM>{value}")
         dx, dy = fx - cx, fy - cy
         n = max((dx * dx + dy * dy) ** 0.5, 1e-9)
         dx, dy = dx / n, dy / n
@@ -475,7 +515,7 @@ def make_drawing(sw, part_path, profile_key, fields, out_dir=None, pdf=True, log
 
         for vv in (vfront, vtop, vside):
             if vv is not None:
-                tidy_round_dims(sw, vv, part, p)
+                tidy_round_dims(sw, doc, vv, part, p)
 
         # Layout from each view's FULL box: its outline plus its dimension texts (the outline alone
         # left dimensions on the title block). Top view below the front view (first angle) or above
