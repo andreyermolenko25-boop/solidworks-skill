@@ -54,6 +54,16 @@ Batches used to lose assemblies that passed alone: a run killed by the time limi
 documents open, and the next runs could not open parts of the same name. The batch runner now
 closes what a run left behind, and stops instead of restarting SolidWorks unless told to.
 
+## Example: a turbofan with moving parts
+
+`examples/al41f1_engine/` builds a 1:20 model of the AL-41F1 turbofan (Su-57) from published
+data: six parts, one solid body each, with about 1,600 lofted and patterned blades and vanes
+and the static parts cut away by a quarter; an assembly where the two spools turn on their own
+and the vectoring nozzle swivels to a ±16° limit; and a check that finds no interference and
+drags the nozzle against its limits.
+
+![AL-41F1 model built by the skill, quarter cut away](examples/al41f1_engine/pictures/engine_isometric.png)
+
 ## Requirements
 
 - Windows, SOLIDWORKS 2025 (other recent versions likely work; the API traps are version-specific),
@@ -127,6 +137,7 @@ SOLIDWORKS Student Edition is for academic use; so were these tests.
 ```
 .claude-plugin/             Claude Code plugin and marketplace manifests
 docs/                       images for this README
+examples/al41f1_engine/     worked example: turbofan parts, assembly with mates, checks
 skills/solidworks/          the skill; paths below are inside it
 SKILL.md                    instructions for Claude
 references/                 partspec, assemblies, drawings-and-norms, simulation,
