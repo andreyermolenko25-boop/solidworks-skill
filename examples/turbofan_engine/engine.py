@@ -1,4 +1,4 @@
-"""AL-41F1 (izdeliye 117) style afterburning turbofan at 1:20, as separate parts:
+"""Afterburning turbofan at 1:20, as separate parts:
 
   ENG_case     outer casing (quarter cut away), front frame with nose bullet and inlet guide
                vanes, 4 fan stator rows, splitter and bypass struts, accessory gearbox,

@@ -56,13 +56,13 @@ closes what a run left behind, and stops instead of restarting SolidWorks unless
 
 ## Example: a turbofan with moving parts
 
-`examples/al41f1_engine/` builds a 1:20 model of the AL-41F1 turbofan (Su-57) from published
+`examples/turbofan_engine/` builds a 1:20 model of an afterburning turbofan from published
 data: six parts, one solid body each, with about 1,600 lofted and patterned blades and vanes
 and the static parts cut away by a quarter; an assembly where the two spools turn on their own
 and the vectoring nozzle swivels to a ±16° limit; and a check that finds no interference and
 drags the nozzle against its limits.
 
-![AL-41F1 model built by the skill, quarter cut away](examples/al41f1_engine/pictures/engine_isometric.png)
+![Turbofan model built by the skill, quarter cut away](examples/turbofan_engine/pictures/engine_isometric.png)
 
 ## Requirements
 
@@ -137,7 +137,7 @@ SOLIDWORKS Student Edition is for academic use; so were these tests.
 ```
 .claude-plugin/             Claude Code plugin and marketplace manifests
 docs/                       images for this README
-examples/al41f1_engine/     worked example: turbofan parts, assembly with mates, checks
+examples/turbofan_engine/     worked example: turbofan parts, assembly with mates, checks
 skills/solidworks/          the skill; paths below are inside it
 SKILL.md                    instructions for Claude
 references/                 partspec, assemblies, drawings-and-norms, simulation,

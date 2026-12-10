@@ -1,4 +1,4 @@
-"""Checks and pictures for the engine assembly ENG_AL41F1.SLDASM.
+"""Checks and pictures for the engine assembly ENG_TURBOFAN.SLDASM.
 
 - interference between all parts (touching does not count);
 - the LP spool set to +37 deg and then the HP spool to -23 deg (component transform, rebuild):
@@ -158,7 +158,7 @@ def pictures(doc, stem, views=("*Isometric", "*Front", "*Top", "*Right", "*Trime
 
 
 def check_engine(sw):
-    asm = open_asm(sw, "ENG_AL41F1")
+    asm = open_asm(sw, "ENG_TURBOFAN")
     out = {"interference": asm_check.interference(asm)}
     cs = comps(asm)
     find = lambda stem: next(c for n, c in cs.items() if n.startswith(stem))

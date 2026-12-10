@@ -1,4 +1,4 @@
-"""Assembly helpers for the AL-41F1 example: reference planes and axes in the assembly,
+"""Assembly helpers for the turbofan example: reference planes and axes in the assembly,
 revolute and limit angle mates, and component frames.
 
 A moving part turns about one of its own axes through its origin (Axis_X, Axis_Y, Axis_Z made

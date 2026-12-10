@@ -1,4 +1,4 @@
-"""The engine assembly ENG_AL41F1.SLDASM.
+"""The engine assembly ENG_TURBOFAN.SLDASM.
 
   casing, stators, hot section   fixed
   LP and HP spools               revolute mates about the engine axis: each turns freely and
@@ -75,7 +75,7 @@ def main():
     try:
         t = time.time()
         asm = build_engine(sw)
-        print("engine assembly", save_asm(sw, asm, "ENG_AL41F1"), f"{time.time() - t:.0f} s")
+        print("engine assembly", save_asm(sw, asm, "ENG_TURBOFAN"), f"{time.time() - t:.0f} s")
     finally:
         ses.close_new()
 

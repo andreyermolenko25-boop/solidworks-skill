@@ -1,7 +1,7 @@
-# AL-41F1 turbofan at 1:20, built by the skill
+# Afterburning turbofan at 1:20, built by the skill
 
-A worked example of the skill: a display model of the Saturn AL-41F1 ("izdeliye 117"), the
-afterburning turbofan of the Su-57, with spools that turn and a thrust-vectoring nozzle that
+A worked example of the skill: a display model of an
+afterburning low-bypass turbofan, with spools that turn and a thrust-vectoring nozzle that
 swivels to its limit. Every part and the assembly are built by the scripts in this folder
 through the SOLIDWORKS API; nothing was drawn by hand.
 
@@ -31,7 +31,7 @@ camber). Rotor blades are twisted by the free-vortex law tan β(r) = (r / r_hub)
 
 ## Assembly and mates
 
-`ENG_AL41F1.SLDASM`: case, stators and hot section fixed; each spool on a revolute (axis
+`ENG_TURBOFAN.SLDASM`: case, stators and hot section fixed; each spool on a revolute (axis
 coincident + plane coincident), so it turns freely; the nozzle on a revolute about its swivel
 axis plus a **limit angle mate**. The limit mate measures the nozzle's Top plane against an
 assembly plane through the swivel axis turned 45° about it: the angle reads 45° at neutral and
@@ -70,7 +70,7 @@ because the rebuild puts the part back at the mate's stored angle.
 SOLIDWORKS running, from this folder:
 
     python engine.py      # the six parts, each in its own process, plus a picture of each
-    python assembly.py    # ENG_AL41F1.SLDASM with its mates
+    python assembly.py    # ENG_TURBOFAN.SLDASM with its mates
     python check.py       # interference, spools, nozzle limit, pictures (JSON on stdout)
 
 Parts and the assembly go to `models/` (not in git). On a laptop with SOLIDWORKS 2025 SP2
@@ -81,14 +81,14 @@ is a loft and a circular pattern), the assembly 4.5 minutes, the checks 36 secon
 
 | What | Value | Source |
 |---|---|---|
-| Length | 4990 mm | [ru.wikipedia AL-41F1](https://ru.wikipedia.org/wiki/АЛ-41Ф1) |
-| Fan (inlet) diameter | 932 mm | [en.wikipedia Saturn AL-31](https://en.wikipedia.org/wiki/Saturn_AL-31) |
-| Maximum diameter (with accessories) | 1180 mm | ru.wikipedia AL-41F1 |
-| Stages | 4-stage fan, 9-stage HP compressor, 1 + 1 turbine stages, afterburner | ru / en.wikipedia |
-| Nozzle | axisymmetric, vectoring ±16° (all-aspect on the real engine; the model swivels in one plane) | ru.wikipedia AL-41F1 |
+| Length | 4990 mm | published figures |
+| Fan (inlet) diameter | 932 mm | published figures |
+| Maximum diameter (with accessories) | 1180 mm | published figures |
+| Stages | 4-stage fan, 9-stage HP compressor, 1 + 1 turbine stages, afterburner | published figures |
+| Nozzle | axisymmetric, vectoring ±16° (all-aspect on the real engine; the model swivels in one plane) | published figures |
 | Layout | generic two-spool low-bypass turbofan | [File:Turbofan operation lbp.svg](https://commons.wikimedia.org/wiki/File:Turbofan_operation_lbp.svg), K. Aainsqatsi, CC BY-SA 4.0 |
 
-No free cutaway drawing of the AL-31F / AL-41F1 exists on Wikimedia Commons, so the inside is the
+No free cutaway drawing of such an engine was used, so the inside is the
 generic layout sized to these numbers.
 
 ## Files

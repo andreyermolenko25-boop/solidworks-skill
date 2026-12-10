@@ -1,4 +1,4 @@
-"""Building blocks for the AL-41F1 example: sketches on offset planes, revolved profiles,
+"""Building blocks for the turbofan example: sketches on offset planes, revolved profiles,
 lofted blade sections, circular patterns, colours, pictures, and a runner that builds one part
 in a fresh document and saves it.
 
